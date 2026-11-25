@@ -1,6 +1,5 @@
-
 package com.example.minimatch;
-
+import android.widget.Toast;
 import android.app.Activity;
 import android.os.Bundle;
 import android.content.Intent;
@@ -13,7 +12,6 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.ImageView;
-import android.widget.Toast;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -86,8 +84,7 @@ public class MatchesActivity extends Activity {
         content.addView(title, titleParams);
 
         TextView subtitle = text(
-                "החברים החדשים שלכם מחכים להכיר 🐶",
-                14, false
+                "החברים החדשים שלכם מחכים להכיר 🐶", 14, false
         );
         subtitle.setTextColor(muted);
 
@@ -137,19 +134,16 @@ public class MatchesActivity extends Activity {
         });
 
         addNavItem(navigation, "❤️", "התאמות", true, () -> {
-            // כבר נמצאים במסך ההתאמות
         });
 
         addNavItem(navigation, "💬", "צ'אטים", false, () -> {
-            Toast.makeText(this,
-                    "מסך הצ'אטים יגיע בקרוב 🐶",
-                    Toast.LENGTH_SHORT).show();
+            startActivity(new Intent(this, ChatsActivity.class));
+            finish();
         });
 
         addNavItem(navigation, "👤", "פרופיל", false, () -> {
-            Toast.makeText(this,
-                    "מסך הפרופיל יגיע בקרוב 🐾",
-                    Toast.LENGTH_SHORT).show();
+            startActivity(new Intent(this, ProfileActivity.class));
+            finish();
         });
 
         return navigation;
@@ -281,11 +275,12 @@ public class MatchesActivity extends Activity {
                         name = "כלב חדש";
                     }
 
-                    addDogCard(name, breed, city, age);
+                    addDogCard(dogId, name, breed, city, age);
                 });
     }
 
     private void addDogCard(
+            String dogId,
             String name,
             String breed,
             String city,
@@ -296,6 +291,8 @@ public class MatchesActivity extends Activity {
         card.setBackground(round(white, 22));
         card.setElevation(dp(4));
         card.setClipToOutline(true);
+        card.setClickable(true);
+        card.setFocusable(true);
 
         ImageView image = new ImageView(this);
         image.setImageResource(android.R.drawable.ic_menu_camera);
@@ -345,10 +342,13 @@ public class MatchesActivity extends Activity {
                 new LinearLayout.LayoutParams(0, -2, 1);
         cardParams.setMargins(dp(5), dp(5), dp(5), dp(13));
 
+        String finalName = name;
+
         card.setOnClickListener(v -> {
-            Toast.makeText(this,
-                    "בקרוב תוכלו להתחיל שיחה עם " + name + " 🐶",
-                    Toast.LENGTH_SHORT).show();
+            Intent intent = new Intent(this, ChatActivity.class);
+            intent.putExtra("OTHER_UID", dogId);
+            intent.putExtra("DOG_NAME", finalName);
+            startActivity(intent);
         });
 
         addCardToGrid(card, cardParams);

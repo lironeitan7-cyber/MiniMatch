@@ -1,4 +1,3 @@
-
 package com.example.minimatch;
 
 import android.app.Activity;

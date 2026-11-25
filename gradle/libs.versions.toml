@@ -11,11 +11,13 @@ googleGmsGoogleServices = "4.5.0"
 firebaseAuth = "25.0.0"
 firebaseFirestore = "26.0.2"
 credentials = "1.6.0"
+firebaseStorage = "22.0.1"
 credentialsPlayServicesAuth = "1.6.0"
 googleid = "1.2.1"
 
 [libraries]
 junit = { group = "junit", name = "junit", version.ref = "junit" }
+firebase-storage = { group = "com.google.firebase", name = "firebase-storage", version.ref = "firebaseStorage" }
 ext-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
 espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
 appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }

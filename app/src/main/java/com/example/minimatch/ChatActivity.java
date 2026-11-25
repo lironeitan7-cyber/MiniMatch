@@ -1,4 +1,3 @@
-
 package com.example.minimatch;
 
 import android.app.Activity;
@@ -22,6 +21,7 @@ import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.Query;
 import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FieldValue;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -66,7 +66,8 @@ public class ChatActivity extends Activity {
         otherDogName = getIntent().getStringExtra("DOG_NAME");
 
         if (otherUid == null || otherUid.trim().isEmpty()) {
-            Toast.makeText(this, "לא נמצא משתמש לשיחה", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "לא נמצא משתמש לשיחה",
+                    Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
@@ -127,7 +128,6 @@ public class ChatActivity extends Activity {
         nameBox.addView(subtitle);
 
         header.addView(nameBox);
-
         root.addView(header);
 
         messagesScroll = new ScrollView(this);
@@ -236,8 +236,7 @@ public class ChatActivity extends Activity {
         data.put("senderId", currentUid);
         data.put("receiverId", otherUid);
         data.put("message", message);
-        data.put("timestamp",
-                com.google.firebase.firestore.FieldValue.serverTimestamp());
+        data.put("timestamp", FieldValue.serverTimestamp());
 
         db.collection("chats")
                 .document(chatId)
@@ -266,7 +265,7 @@ public class ChatActivity extends Activity {
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(mine ? Gravity.LEFT : Gravity.RIGHT);
+        row.setGravity(mine ? Gravity.START : Gravity.END);
         row.setPadding(0, dp(4), 0, dp(4));
 
         TextView bubble = text(message, 15, false);

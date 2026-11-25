@@ -37,6 +37,7 @@ android {
 
 dependencies {
     implementation(libs.activity.ktx)
+    implementation(libs.firebase.storage)
     implementation(libs.appcompat)
     implementation(libs.constraintlayout)
     implementation(libs.credentials)

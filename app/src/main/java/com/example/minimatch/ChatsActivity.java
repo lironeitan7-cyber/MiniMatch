@@ -1,6 +1,5 @@
-
 package com.example.minimatch;
-
+import android.widget.Toast;
 import android.app.Activity;
 import android.os.Bundle;
 import android.content.Intent;
@@ -12,7 +11,6 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -309,13 +307,11 @@ public class ChatsActivity extends Activity {
         });
 
         addNavItem(navigation, "💬", "צ'אטים", true, () -> {
-            // כבר נמצאים במסך הצ'אטים
         });
 
         addNavItem(navigation, "👤", "פרופיל", false, () -> {
-            Toast.makeText(this,
-                    "מסך הפרופיל יגיע בקרוב 🐾",
-                    Toast.LENGTH_SHORT).show();
+            startActivity(new Intent(this, ProfileActivity.class));
+            finish();
         });
 
         return navigation;
