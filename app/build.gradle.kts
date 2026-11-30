@@ -4,6 +4,9 @@ plugins {
 }
 
 android {
+    buildFeatures {
+        viewBinding = true
+    }
     namespace = "com.example.minimatch"
 
     compileSdk {
@@ -39,6 +42,8 @@ dependencies {
     implementation(libs.activity.ktx)
     implementation(libs.firebase.storage)
     implementation(libs.appcompat)
+    implementation(libs.androidx.fragment)
+    implementation(libs.mlkit.image.labeling)
     implementation(libs.constraintlayout)
     implementation(libs.credentials)
     implementation(libs.credentials.play.services.auth)

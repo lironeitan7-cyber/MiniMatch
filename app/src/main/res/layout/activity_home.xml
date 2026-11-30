@@ -1,264 +1,343 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/homeRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#FFF4E8"
-    android:paddingStart="16dp"
-    android:paddingEnd="16dp">
+    android:paddingStart="18dp"
+    android:paddingEnd="18dp"
+    android:paddingTop="12dp"
+    android:paddingBottom="8dp"
+    android:background="#FBF7F1"
+    android:clipChildren="false"
+    android:clipToPadding="false">
 
-    <!-- Header -->
-    <RelativeLayout
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="76dp"
-        android:gravity="center_vertical">
+        android:layout_height="54dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:layoutDirection="rtl">
+
+        <ImageView
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:src="@drawable/dogmatch_paw"
+            android:contentDescription="סמל DogMatch" />
 
         <TextView
-            android:id="@+id/logoPaw"
-            android:layout_width="48dp"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:text="🐾"
-            android:textSize="32sp" />
-
-        <TextView
-            android:id="@+id/logoTitle"
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:layout_toEndOf="@id/logoPaw"
-            android:gravity="center_vertical"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginEnd="8dp"
             android:text="DogMatch"
-            android:textColor="#29231E"
-            android:textSize="29sp"
-            android:fontFamily="sans-serif-black" />
+            android:textColor="#332B26"
+            android:textSize="23sp"
+            android:fontFamily="sans-serif-rounded"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/notificationButton"
-            android:layout_width="48dp"
-            android:layout_height="match_parent"
-            android:layout_alignParentEnd="true"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
             android:gravity="center"
-            android:text="♧"
-            android:textColor="#29231E"
-            android:textSize="30sp" />
+            android:text="?"
+            android:textColor="#72513F"
+            android:textSize="19sp"
+            android:textStyle="bold"
+            android:contentDescription="מדריך DogMatch"
+            android:background="@drawable/dogmatch_pass_button" />
+    </LinearLayout>
 
-    </RelativeLayout>
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="12dp"
+        android:orientation="vertical"
+        android:layoutDirection="rtl">
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="החבר הבא שלהם מתחיל כאן"
+            android:textColor="#332B26"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:fontFamily="sans-serif-rounded" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:text="גלו כלבים, צרו התאמות והתחילו שיחה"
+            android:textColor="#85776D"
+            android:textSize="13sp" />
+    </LinearLayout>
 
-    <!-- Main card area -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:clipChildren="false"
+        android:clipToPadding="false">
 
-        <!-- Decorative paw prints -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="top|start"
-            android:layout_marginStart="4dp"
-            android:text="🐾"
-            android:textSize="25sp"
-            android:alpha="0.35" />
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="2dp"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="8dp"
+            android:rotation="4"
+            android:background="@drawable/dogmatch_card"
+            android:backgroundTint="#E9D6C4"
+            android:elevation="2dp" />
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_marginStart="7dp"
+            android:layout_marginEnd="10dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="4dp"
+            android:rotation="-2"
+            android:background="@drawable/dogmatch_card"
+            android:backgroundTint="#F1E6DA"
+            android:elevation="4dp" />
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="bottom|end"
-            android:layout_margin="4dp"
-            android:text="🐾"
-            android:textSize="28sp"
-            android:alpha="0.35" />
-
-        <!-- Dog card -->
         <LinearLayout
             android:id="@+id/dogCard"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
+            android:layout_height="match_parent"
+            android:layout_marginStart="3dp"
+            android:layout_marginEnd="3dp"
             android:orientation="vertical"
             android:background="@drawable/dogmatch_card"
+            android:backgroundTint="#FFFFFF"
             android:elevation="9dp"
-            android:clipToOutline="true"
-            android:rotation="-2">
+            android:clipToOutline="true">
 
-            <!-- Dog photo -->
             <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="310dp">
-
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:minHeight="150dp">
                 <ImageView
                     android:id="@+id/dogImage"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:scaleType="centerCrop"
-                    android:background="#EBCBAA" />
-
+                    android:background="#EAD9C8"
+                    android:contentDescription="תמונת הכלב" />
                 <TextView
                     android:id="@+id/dogEmoji"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:gravity="center"
                     android:text="🐶"
-                    android:textSize="105sp" />
-
+                    android:textSize="76sp" />
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="100dp"
+                    android:layout_gravity="bottom"
+                    android:background="@drawable/dogmatch_photo_scrim" />
                 <TextView
                     android:id="@+id/photoCounter"
                     android:layout_width="wrap_content"
-                    android:layout_height="32dp"
+                    android:layout_height="30dp"
                     android:layout_gravity="top|start"
-                    android:layout_margin="18dp"
+                    android:layout_margin="14dp"
                     android:gravity="center"
-                    android:paddingStart="13dp"
-                    android:paddingEnd="13dp"
-                    android:text="1 / 5"
+                    android:minWidth="42dp"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:text="🐾"
                     android:textColor="#FFFFFF"
+                    android:textSize="13sp"
                     android:textStyle="bold"
-                    android:textSize="14sp"
-                    android:background="@drawable/dogmatch_counter" />
-
+                    android:background="@drawable/dogmatch_counter"
+                    android:backgroundTint="#E9754F" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="30dp"
+                    android:layout_gravity="top|end"
+                    android:layout_margin="14dp"
+                    android:gravity="center"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:text="מחפש חברים"
+                    android:textColor="#FFFFFF"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:background="@drawable/dogmatch_counter"
+                    android:backgroundTint="#80332B26" />
             </FrameLayout>
 
-            <!-- Dog information -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="19dp"
-                android:background="#FFF9F0">
-
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp"
+                android:paddingTop="14dp"
+                android:paddingBottom="14dp"
+                android:background="#FFFFFF"
+                android:layoutDirection="rtl">
                 <TextView
                     android:id="@+id/dogNameText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Buddy ♂"
-                    android:textColor="#29231E"
-                    android:textSize="29sp"
-                    android:fontFamily="sans-serif-black" />
-
+                    android:text="שם הכלב"
+                    android:textColor="#302923"
+                    android:textSize="23sp"
+                    android:fontFamily="sans-serif-rounded"
+                    android:textStyle="bold"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
                 <TextView
                     android:id="@+id/dogLocationText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="5dp"
-                    android:text="📅 5 שנים   |   📍 חיפה"
-                    android:textColor="#51483F"
-                    android:textSize="15sp" />
-
+                    android:text="📍 עיר"
+                    android:textColor="#83776F"
+                    android:textSize="13sp" />
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="13dp"
-                    android:orientation="horizontal">
-
+                    android:layout_marginTop="12dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:layoutDirection="rtl">
                     <TextView
                         android:id="@+id/energyChip"
-                        android:layout_width="wrap_content"
-                        android:layout_height="36dp"
+                        android:layout_width="0dp"
+                        android:layout_height="32dp"
+                        android:layout_weight="1"
                         android:gravity="center"
-                        android:paddingStart="13dp"
-                        android:paddingEnd="13dp"
-                        android:text="⚡ גבוהה"
-                        android:textColor="#51483F"
-                        android:textSize="13sp"
-                        android:background="@drawable/dogmatch_chip_orange" />
-
+                        android:paddingStart="3dp"
+                        android:paddingEnd="3dp"
+                        android:text="⚡ אנרגיה"
+                        android:textColor="#6C517E"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:background="@drawable/dogmatch_chip_purple"
+                        android:backgroundTint="#F0E8F4"
+                        android:maxLines="1" />
                     <TextView
                         android:id="@+id/sizeChip"
-                        android:layout_width="wrap_content"
-                        android:layout_height="36dp"
-                        android:layout_marginStart="7dp"
+                        android:layout_width="0dp"
+                        android:layout_height="32dp"
+                        android:layout_weight="1"
+                        android:layout_marginStart="6dp"
                         android:gravity="center"
-                        android:paddingStart="13dp"
-                        android:paddingEnd="13dp"
-                        android:text="🐾 בינוני"
-                        android:textColor="#51483F"
-                        android:textSize="13sp"
-                        android:background="@drawable/dogmatch_chip_green" />
-
+                        android:paddingStart="3dp"
+                        android:paddingEnd="3dp"
+                        android:text="🐾 גודל"
+                        android:textColor="#526746"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:background="@drawable/dogmatch_chip_green"
+                        android:backgroundTint="#E8EEE1"
+                        android:maxLines="1" />
                     <TextView
                         android:id="@+id/personalityChip"
-                        android:layout_width="wrap_content"
-                        android:layout_height="36dp"
-                        android:layout_marginStart="7dp"
+                        android:layout_width="0dp"
+                        android:layout_height="32dp"
+                        android:layout_weight="1"
+                        android:layout_marginStart="6dp"
                         android:gravity="center"
-                        android:paddingStart="13dp"
-                        android:paddingEnd="13dp"
-                        android:text="☺ חברותי"
-                        android:textColor="#51483F"
-                        android:textSize="13sp"
-                        android:background="@drawable/dogmatch_chip_purple" />
-
+                        android:paddingStart="3dp"
+                        android:paddingEnd="3dp"
+                        android:text="💛 אופי"
+                        android:textColor="#A7673E"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:background="@drawable/dogmatch_chip_orange"
+                        android:backgroundTint="#FFF0E5"
+                        android:maxLines="1" />
                 </LinearLayout>
-
                 <TextView
-                    android:id="@+id/aboutTitle"
+                    android:id="@+id/aiInsightText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="13dp"
-                    android:text="קצת עליי:"
-                    android:textColor="#29231E"
+                    android:layout_marginTop="10dp"
+                    android:paddingStart="11dp"
+                    android:paddingEnd="11dp"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
+                    android:text="✨ בדיקת תמונה חכמה"
+                    android:textColor="#684C78"
+                    android:textSize="12sp"
                     android:textStyle="bold"
-                    android:textSize="15sp" />
-
+                    android:background="@drawable/dogmatch_chip_purple"
+                    android:backgroundTint="#F5F0F8"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
                 <TextView
                     android:id="@+id/dogAboutText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="אוהב לשחק, לרוץ ולקבל חיבוקים!"
-                    android:textColor="#51483F"
-                    android:textSize="14sp"
-                    android:maxLines="3" />
-
+                    android:layout_marginTop="9dp"
+                    android:gravity="start"
+                    android:text="אוהב לשחק, לרוץ ולקבל חיבוקים! 🐾"
+                    android:textColor="#564B43"
+                    android:textSize="13sp"
+                    android:lineSpacingExtra="2dp"
+                    android:maxLines="2"
+                    android:ellipsize="end" />
             </LinearLayout>
-
         </LinearLayout>
-
     </FrameLayout>
 
-    <!-- Action buttons -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="92dp"
+        android:layout_height="72dp"
+        android:layout_marginTop="5dp"
         android:gravity="center"
-        android:orientation="horizontal">
-
+        android:orientation="horizontal"
+        android:layoutDirection="ltr">
         <TextView
             android:id="@+id/passButton"
-            android:layout_width="70dp"
-            android:layout_height="70dp"
+            android:layout_width="58dp"
+            android:layout_height="58dp"
             android:gravity="center"
             android:text="✕"
-            android:textColor="#888888"
-            android:textSize="38sp"
+            android:textColor="#776F69"
+            android:textSize="25sp"
             android:background="@drawable/dogmatch_pass_button"
-            android:elevation="5dp" />
-
+            android:backgroundTint="#FFFFFF"
+            android:elevation="4dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="דילוג" />
         <TextView
             android:id="@+id/likeButton"
-            android:layout_width="82dp"
-            android:layout_height="82dp"
-            android:layout_marginStart="35dp"
+            android:layout_width="66dp"
+            android:layout_height="66dp"
+            android:layout_marginStart="22dp"
             android:gravity="center"
             android:text="♥"
             android:textColor="#FFFFFF"
-            android:textSize="38sp"
+            android:textSize="28sp"
             android:background="@drawable/dogmatch_like_button"
-            android:elevation="7dp" />
-
+            android:backgroundTint="#E9754F"
+            android:elevation="6dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="לייק" />
     </LinearLayout>
 
-    <!-- Bottom navigation -->
     <LinearLayout
         android:id="@+id/bottomNavigation"
         android:layout_width="match_parent"
-        android:layout_height="75dp"
-        android:layout_marginBottom="8dp"
+        android:layout_height="62dp"
+        android:layout_marginBottom="3dp"
         android:gravity="center"
         android:orientation="horizontal"
-        android:background="@drawable/dogmatch_navigation">
-
+        android:background="@drawable/dogmatch_navigation"
+        android:backgroundTint="#F2E9DE"
+        android:elevation="5dp"
+        android:layoutDirection="rtl">
         <TextView
             android:id="@+id/navHome"
             android:layout_width="0dp"
@@ -266,20 +345,18 @@
             android:layout_weight="1"
             android:gravity="center"
             android:text="⌂\nבית"
-            android:textColor="#FF783D"
-            android:textSize="17sp"
+            android:textColor="#D96847"
+            android:textSize="14sp"
             android:textStyle="bold" />
-
         <TextView
             android:id="@+id/navMatches"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:gravity="center"
-            android:text="♡\nהתאמות"
-            android:textColor="#77716B"
-            android:textSize="16sp" />
-
+            android:text="♥\nהתאמות"
+            android:textColor="#7D726A"
+            android:textSize="13sp" />
         <TextView
             android:id="@+id/navChats"
             android:layout_width="0dp"
@@ -287,19 +364,16 @@
             android:layout_weight="1"
             android:gravity="center"
             android:text="▤\nהודעות"
-            android:textColor="#77716B"
-            android:textSize="16sp" />
-
+            android:textColor="#7D726A"
+            android:textSize="13sp" />
         <TextView
             android:id="@+id/navProfile"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:gravity="center"
-            android:text="♙\nפרופיל"
-            android:textColor="#77716B"
-            android:textSize="16sp" />
-
+            android:text="●\nפרופיל"
+            android:textColor="#7D726A"
+            android:textSize="13sp" />
     </LinearLayout>
-
 </LinearLayout>

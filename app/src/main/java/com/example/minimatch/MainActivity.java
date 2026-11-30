@@ -1,3 +1,4 @@
+
 package com.example.minimatch;
 
 import android.app.Activity;
@@ -11,6 +12,9 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.ScrollView;
+
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 
 public class MainActivity extends Activity {
 
@@ -34,7 +38,21 @@ public class MainActivity extends Activity {
                         View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         );
 
+        // בדיקה אם המשתמש כבר מחובר
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+
+        if (user != null) {
+            openHome();
+            return;
+        }
+
         createScreen();
+    }
+
+    private void openHome() {
+        Intent intent = new Intent(MainActivity.this, HomeActivity.class);
+        startActivity(intent);
+        finish();
     }
 
     private void createScreen() {
@@ -68,7 +86,7 @@ public class MainActivity extends Activity {
         logoParams.setMargins(0, 0, 0, dp(35));
         mainLayout.addView(logo, logoParams);
 
-        // Dog illustration area
+        // Dog illustration
         LinearLayout dogContainer = new LinearLayout(this);
         dogContainer.setGravity(Gravity.CENTER);
         dogContainer.setBackground(createRounded(
@@ -119,11 +137,7 @@ public class MainActivity extends Activity {
         mainLayout.addView(subtitle, subtitleParams);
 
         // Login button
-        TextView loginButton = createButton(
-                "התחברות",
-                true
-        );
-
+        TextView loginButton = createButton("התחברות", true);
         mainLayout.addView(loginButton);
 
         loginButton.setOnClickListener(v -> {
@@ -136,8 +150,7 @@ public class MainActivity extends Activity {
 
         // Register button
         TextView registerButton = createButton(
-                "יצירת חשבון חדש",
-                false
+                "יצירת חשבון חדש", false
         );
 
         LinearLayout.LayoutParams registerParams =
@@ -157,7 +170,7 @@ public class MainActivity extends Activity {
             startActivity(intent);
         });
 
-        // Bottom caption
+        // Footer
         TextView footer = new TextView(this);
         footer.setText("A better friend for every dog.");
         footer.setTextSize(12);
@@ -189,6 +202,7 @@ public class MainActivity extends Activity {
             button.setBackground(createRounded(orangeColor, 18));
         } else {
             button.setTextColor(darkColor);
+
             GradientDrawable outline =
                     createRounded(backgroundColor, 18);
 

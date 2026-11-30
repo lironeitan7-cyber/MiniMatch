@@ -1,6 +1,11 @@
 package com.example.minimatch;
 
-import android.app.Activity;
+import android.graphics.Bitmap;
+import java.io.ByteArrayOutputStream;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
 import android.os.Bundle;
 import android.content.Intent;
 import android.graphics.Color;
@@ -27,11 +32,12 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.SetOptions;
 import com.google.firebase.storage.FirebaseStorage;
 import com.google.firebase.storage.StorageReference;
+import com.google.firebase.storage.UploadTask;
 
 import java.util.HashMap;
 import java.util.Map;
 
-public class ProfileActivity extends Activity {
+public class ProfileActivity extends AppCompatActivity {
 
     private EditText dogName, dogAge, breed, city, about;
     private Spinner sizeSpinner, energySpinner, personalitySpinner;
@@ -44,6 +50,9 @@ public class ProfileActivity extends Activity {
     private TextView title;
 
     private Uri selectedImageUri;
+    private Bitmap selectedImageBitmap;
+    private ActivityResultLauncher<String> galleryLauncher;
+    private ActivityResultLauncher<Void> cameraLauncher;
     private String existingImageUrl = "";
 
     private boolean profileExists = false;
@@ -68,6 +77,18 @@ public class ProfileActivity extends Activity {
 
         db = FirebaseFirestore.getInstance();
         storage = FirebaseStorage.getInstance();
+        galleryLauncher = registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
+            if (uri != null) {
+                selectedImageUri = uri; selectedImageBitmap = null;
+                imagePreview.setImageURI(uri); imageButton.setText("׳ ׳‘׳—׳¨׳” ׳×׳׳•׳ ׳” ׳׳”׳’׳׳¨׳™׳” ג“");
+            }
+        });
+        cameraLauncher = registerForActivityResult(new ActivityResultContracts.TakePicturePreview(), bitmap -> {
+            if (bitmap != null) {
+                selectedImageBitmap = bitmap; selectedImageUri = null;
+                imagePreview.setImageBitmap(bitmap); imageButton.setText("׳”׳×׳׳•׳ ׳” ׳¦׳•׳׳׳” ג“");
+            }
+        });
 
         getWindow().setStatusBarColor(background);
         getWindow().setNavigationBarColor(background);
