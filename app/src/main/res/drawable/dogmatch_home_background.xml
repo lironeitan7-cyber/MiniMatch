@@ -1,37 +1,15 @@
-
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="#FDF8F2" />
+            <solid android:color="#FFF4E9" />
         </shape>
     </item>
-
-    <item
-        android:width="210dp"
-        android:height="150dp"
-        android:gravity="top|end">
-        <shape android:shape="oval">
-            <solid android:color="#F9E2D3" />
-        </shape>
+    <item android:width="210dp" android:height="150dp" android:gravity="top|end">
+        <shape android:shape="oval"><solid android:color="#28FFA268" /></shape>
     </item>
-
-    <item
-        android:width="190dp"
-        android:height="170dp"
-        android:gravity="bottom|start">
-        <shape android:shape="oval">
-            <solid android:color="#F6D4BC" />
-        </shape>
+    <item android:width="190dp" android:height="170dp" android:gravity="bottom|start">
+        <shape android:shape="oval"><solid android:color="#24F4AC77" /></shape>
     </item>
-
-    <item
-        android:width="130dp"
-        android:height="100dp"
-        android:gravity="center|end">
-        <shape android:shape="oval">
-            <solid android:color="#FBECE1" />
-        </shape>
-    </item>
-
+    <item android:drawable="@drawable/dogmatch_paw_pattern" />
+    <item android:drawable="@drawable/dogmatch_bg_doodles" />
 </layer-list>

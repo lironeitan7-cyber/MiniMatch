@@ -23,10 +23,10 @@ import java.util.List;
 
 public class MatchesActivity extends Activity {
 
-    private final int background = Color.rgb(250, 246, 239);
-    private final int orange = Color.rgb(235, 137, 65);
-    private final int dark = Color.rgb(57, 43, 34);
-    private final int muted = Color.rgb(135, 119, 106);
+    private final int background = Color.rgb(255, 244, 233);
+    private final int orange = Color.rgb(232, 112, 66);
+    private final int dark = Color.rgb(66, 56, 49);
+    private final int muted = Color.rgb(142, 126, 115);
     private final int white = Color.WHITE;
 
     private FirebaseFirestore db;
@@ -68,7 +68,7 @@ public class MatchesActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(background);
+        root.setBackgroundResource(R.drawable.dogmatch_home_background);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
 
         LinearLayout content = new LinearLayout(this);
@@ -76,7 +76,7 @@ public class MatchesActivity extends Activity {
         content.setPadding(dp(20), dp(18), dp(20), dp(8));
         content.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
 
-        TextView title = text("ההתאמות שלך ❤️", 24, true);
+        TextView title = text("ההתאמות שלך", 24, true);
 
         LinearLayout.LayoutParams titleParams =
                 new LinearLayout.LayoutParams(-1, -2);
@@ -84,7 +84,7 @@ public class MatchesActivity extends Activity {
         content.addView(title, titleParams);
 
         TextView subtitle = text(
-                "החברים החדשים שלכם מחכים להכיר 🐶", 14, false
+                "החברים החדשים שלכם מחכים להכיר", 14, false
         );
         subtitle.setTextColor(muted);
 
@@ -111,9 +111,10 @@ public class MatchesActivity extends Activity {
                 -1, 0, 1
         ));
 
-        root.addView(createBottomNavigation());
+        root.addView(AppNavigation.create(this, "matches"));
 
         setContentView(root);
+        UiMotion.reveal(content);
     }
 
     private LinearLayout createBottomNavigation() {
@@ -130,6 +131,11 @@ public class MatchesActivity extends Activity {
             Intent intent = new Intent(this, HomeActivity.class);
             intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
             startActivity(intent);
+            finish();
+        });
+
+        addNavItem(navigation, "📍", "מקומות", false, () -> {
+            startActivity(new Intent(this, SpotsActivity.class));
             finish();
         });
 
@@ -165,14 +171,14 @@ public class MatchesActivity extends Activity {
 
         TextView iconText = new TextView(this);
         iconText.setText(icon);
-        iconText.setTextSize(21);
+        iconText.setTextSize(19);
         iconText.setGravity(Gravity.CENTER);
 
         item.addView(iconText);
 
         TextView labelText = new TextView(this);
         labelText.setText(label);
-        labelText.setTextSize(11);
+        labelText.setTextSize(10);
         labelText.setGravity(Gravity.CENTER);
         labelText.setTextColor(selected ? orange : muted);
 
@@ -187,6 +193,7 @@ public class MatchesActivity extends Activity {
         item.addView(labelText, labelParams);
 
         item.setOnClickListener(v -> action.run());
+        UiMotion.bindPress(item);
 
         navigation.addView(item, new LinearLayout.LayoutParams(
                 0, -2, 1
@@ -194,14 +201,7 @@ public class MatchesActivity extends Activity {
     }
 
     private void loadMatches() {
-
-        matchesContainer.removeAllViews();
-
-        TextView loading = text(
-                "טוענים את ההתאמות שלך... 🐾", 16, false
-        );
-        loading.setGravity(Gravity.CENTER);
-        matchesContainer.addView(loading);
+        ScreenStates.showLoading(this, matchesContainer, "טוענים את ההתאמות שלך...");
 
         db.collection("matches")
                 .whereArrayContains("users", currentUid)
@@ -245,13 +245,9 @@ public class MatchesActivity extends Activity {
                     }
                 })
                 .addOnFailureListener(error -> {
-
-                    matchesContainer.removeAllViews();
-
-                    Toast.makeText(this,
-                            "שגיאה בטעינת ההתאמות: " +
-                                    error.getMessage(),
-                            Toast.LENGTH_LONG).show();
+                    ScreenStates.showError(this, matchesContainer,
+                            "החיבור קצת התעכב", "לא הצלחנו לטעון את ההתאמות. בדקו חיבור ונסו שוב.",
+                            this::loadMatches);
                 });
     }
 
@@ -270,12 +266,13 @@ public class MatchesActivity extends Activity {
                     String breed = document.getString("breed");
                     String city = document.getString("city");
                     Long age = document.getLong("dogAge");
+                    String imageUrl = document.getString("imageUrl");
 
                     if (name == null || name.trim().isEmpty()) {
                         name = "כלב חדש";
                     }
 
-                    addDogCard(dogId, name, breed, city, age);
+                    addDogCard(dogId, name, breed, city, age, imageUrl);
                 });
     }
 
@@ -284,7 +281,8 @@ public class MatchesActivity extends Activity {
             String name,
             String breed,
             String city,
-            Long age) {
+            Long age,
+            String imageUrl) {
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -295,8 +293,7 @@ public class MatchesActivity extends Activity {
         card.setFocusable(true);
 
         ImageView image = new ImageView(this);
-        image.setImageResource(android.R.drawable.ic_menu_camera);
-        image.setScaleType(ImageView.ScaleType.CENTER);
+        DogImages.load(this, name, imageUrl, image);
         image.setBackground(round(
                 Color.rgb(245, 225, 207), 22
         ));
@@ -330,7 +327,7 @@ public class MatchesActivity extends Activity {
         details.addView(breedText);
 
         TextView cityText = text(
-                "📍 " + (city == null ? "לא צוין" : city),
+                city == null ? "לא צוין" : city,
                 12, false
         );
         cityText.setTextColor(muted);
@@ -350,8 +347,10 @@ public class MatchesActivity extends Activity {
             intent.putExtra("DOG_NAME", finalName);
             startActivity(intent);
         });
+        UiMotion.bindPress(card);
 
         addCardToGrid(card, cardParams);
+        UiMotion.reveal(card);
     }
 
     private void addCardToGrid(
@@ -395,9 +394,12 @@ public class MatchesActivity extends Activity {
         emptyCard.setBackground(round(white, 24));
         emptyCard.setElevation(dp(3));
 
-        TextView icon = text("🐶", 55, false);
-        icon.setGravity(Gravity.CENTER);
-        emptyCard.addView(icon);
+        android.widget.ImageView photo = new android.widget.ImageView(this);
+        photo.setImageResource(R.drawable.dog_pexels_golden);
+        photo.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        photo.setClipToOutline(true); photo.setBackground(round(Color.rgb(228, 240, 236), 24));
+        LinearLayout.LayoutParams photoParams = new LinearLayout.LayoutParams(dp(128), dp(92));
+        photoParams.bottomMargin = dp(14); emptyCard.addView(photo, photoParams);
 
         TextView title = text("עדיין אין התאמות", 21, true);
         title.setGravity(Gravity.CENTER);
@@ -405,7 +407,7 @@ public class MatchesActivity extends Activity {
 
         TextView message = text(
                 "המשיכו להכיר כלבים חדשים.\n" +
-                        "כשתהיה אהבה הדדית, היא תופיע כאן ❤️",
+                        "כשתהיה התאמה הדדית, היא תופיע כאן",
                 14, false
         );
         message.setTextColor(muted);

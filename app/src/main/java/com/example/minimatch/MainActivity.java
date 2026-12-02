@@ -20,10 +20,10 @@ public class MainActivity extends Activity {
 
     private LinearLayout mainLayout;
 
-    private final int backgroundColor = Color.rgb(250, 246, 239);
-    private final int orangeColor = Color.rgb(235, 137, 65);
-    private final int darkColor = Color.rgb(57, 43, 34);
-    private final int mutedColor = Color.rgb(135, 119, 106);
+    private final int backgroundColor = Color.rgb(255, 244, 233);
+    private final int orangeColor = Color.rgb(232, 112, 66);
+    private final int darkColor = Color.rgb(66, 56, 49);
+    private final int mutedColor = Color.rgb(142, 126, 115);
     private final int whiteColor = Color.WHITE;
 
     @Override
@@ -59,7 +59,7 @@ public class MainActivity extends Activity {
 
         ScrollView scrollView = new ScrollView(this);
         scrollView.setFillViewport(true);
-        scrollView.setBackgroundColor(backgroundColor);
+        scrollView.setBackgroundResource(R.drawable.dogmatch_home_background);
 
         mainLayout = new LinearLayout(this);
         mainLayout.setOrientation(LinearLayout.VERTICAL);
@@ -68,13 +68,14 @@ public class MainActivity extends Activity {
 
         scrollView.addView(mainLayout);
         setContentView(scrollView);
+        UiMotion.reveal(mainLayout);
 
         // Logo
         TextView logo = new TextView(this);
-        logo.setText("🐾  DogMatch");
+        logo.setText("MiniMatch");
         logo.setTextSize(29);
         logo.setTextColor(darkColor);
-        logo.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        logo.setTypeface(Typeface.create("sans-serif-rounded", Typeface.BOLD));
         logo.setGravity(Gravity.CENTER);
 
         LinearLayout.LayoutParams logoParams =
@@ -89,16 +90,13 @@ public class MainActivity extends Activity {
         // Dog illustration
         LinearLayout dogContainer = new LinearLayout(this);
         dogContainer.setGravity(Gravity.CENTER);
-        dogContainer.setBackground(createRounded(
-                Color.rgb(255, 232, 207), 150
-        ));
-
-        TextView dog = new TextView(this);
-        dog.setText("🐕");
-        dog.setTextSize(105);
-        dog.setGravity(Gravity.CENTER);
-
-        dogContainer.addView(dog);
+        dogContainer.setBackground(createRounded(Color.WHITE, 26));
+        dogContainer.setElevation(dp(7));
+        dogContainer.setClipToOutline(true);
+        android.widget.ImageView dog = new android.widget.ImageView(this);
+        dog.setImageResource(R.drawable.dogs_pexels_play);
+        dog.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        dogContainer.addView(dog, new LinearLayout.LayoutParams(-1, -1));
 
         LinearLayout.LayoutParams dogParams =
                 new LinearLayout.LayoutParams(dp(220), dp(220));
@@ -111,7 +109,7 @@ public class MainActivity extends Activity {
         title.setText("החבר הבא של הכלב שלך");
         title.setTextSize(27);
         title.setTextColor(darkColor);
-        title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        title.setTypeface(Typeface.create("sans-serif-rounded", Typeface.BOLD));
         title.setGravity(Gravity.CENTER);
 
         mainLayout.addView(title);
@@ -147,6 +145,7 @@ public class MainActivity extends Activity {
             );
             startActivity(intent);
         });
+        UiMotion.bindPress(loginButton);
 
         // Register button
         TextView registerButton = createButton(
@@ -169,6 +168,7 @@ public class MainActivity extends Activity {
             );
             startActivity(intent);
         });
+        UiMotion.bindPress(registerButton);
 
         // Footer
         TextView footer = new TextView(this);

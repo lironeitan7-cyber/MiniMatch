@@ -22,10 +22,10 @@ public class LoginActivity extends Activity {
     private FirebaseAuth mAuth;
     private FirebaseFirestore db;
 
-    private final int orange = Color.rgb(235, 137, 65);
-    private final int dark = Color.rgb(57, 43, 34);
-    private final int background = Color.rgb(250, 246, 239);
-    private final int muted = Color.rgb(135, 119, 106);
+    private final int orange = Color.rgb(232, 112, 66);
+    private final int dark = Color.rgb(66, 56, 49);
+    private final int background = Color.rgb(255, 244, 233);
+    private final int muted = Color.rgb(142, 126, 115);
     private final int white = Color.WHITE;
 
     @Override
@@ -51,24 +51,26 @@ public class LoginActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER);
         root.setPadding(dp(25), dp(30), dp(25), dp(30));
-        root.setBackgroundColor(background);
+        root.setBackgroundResource(R.drawable.dogmatch_home_background);
 
         TextView logo = new TextView(this);
-        logo.setText("🐾  DogMatch");
+        logo.setText("MiniMatch");
         logo.setTextSize(25);
         logo.setTextColor(dark);
+        logo.setTypeface(Typeface.create("sans-serif-rounded", Typeface.BOLD));
         logo.setTypeface(null, Typeface.BOLD);
         logo.setGravity(Gravity.CENTER);
         root.addView(logo);
 
-        TextView dogIcon = new TextView(this);
-        dogIcon.setText("🐶");
-        dogIcon.setTextSize(65);
-        dogIcon.setGravity(Gravity.CENTER);
+        android.widget.ImageView dogIcon = new android.widget.ImageView(this);
+        dogIcon.setImageResource(R.drawable.dog_pexels_golden);
+        dogIcon.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        dogIcon.setClipToOutline(true);
+        dogIcon.setBackground(rounded(white, 24));
 
         LinearLayout.LayoutParams iconParams =
-                new LinearLayout.LayoutParams(-1, dp(105));
-        iconParams.setMargins(0, dp(15), 0, dp(5));
+                new LinearLayout.LayoutParams(-1, dp(180));
+        iconParams.setMargins(dp(24), dp(15), dp(24), dp(15));
         root.addView(dogIcon, iconParams);
 
         TextView title = new TextView(this);
@@ -143,13 +145,14 @@ public class LoginActivity extends Activity {
         root.addView(register);
 
         TextView footer = new TextView(this);
-        footer.setText("A better friend for every dog. 🐾");
+        footer.setText("A better friend for every dog.");
         footer.setTextSize(12);
         footer.setTextColor(muted);
         footer.setGravity(Gravity.CENTER);
         root.addView(footer);
 
         setContentView(root);
+        UiMotion.reveal(root);
 
         register.setOnClickListener(v -> {
             startActivity(new Intent(
@@ -157,6 +160,7 @@ public class LoginActivity extends Activity {
                     RegisterActivity.class
             ));
         });
+        UiMotion.bindPress(register);
 
         login.setOnClickListener(v -> {
 
@@ -200,6 +204,7 @@ public class LoginActivity extends Activity {
                 }
             });
         });
+        UiMotion.bindPress(login);
     }
 
     private void checkUserProfile(String uid, Button login) {

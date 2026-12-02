@@ -2,6 +2,8 @@ package com.example.minimatch;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -21,6 +23,8 @@ import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.Query;
 import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.DocumentChange;
+import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.FieldValue;
 
 import java.util.HashMap;
@@ -28,10 +32,10 @@ import java.util.Map;
 
 public class ChatActivity extends Activity {
 
-    private final int background = Color.rgb(250, 246, 239);
-    private final int orange = Color.rgb(235, 137, 65);
-    private final int dark = Color.rgb(57, 43, 34);
-    private final int muted = Color.rgb(135, 119, 106);
+    private final int background = Color.rgb(255, 244, 233);
+    private final int orange = Color.rgb(232, 112, 66);
+    private final int dark = Color.rgb(66, 56, 49);
+    private final int muted = Color.rgb(142, 126, 115);
     private final int white = Color.WHITE;
 
     private FirebaseFirestore db;
@@ -43,6 +47,9 @@ public class ChatActivity extends Activity {
     private LinearLayout messagesContainer;
     private ScrollView messagesScroll;
     private EditText messageInput;
+    private TextView sendButton;
+    private boolean initialMessagesLoaded;
+    private ListenerRegistration messageListener;
 
     private int dp(float value) {
         return (int) (value * getResources()
@@ -93,11 +100,17 @@ public class ChatActivity extends Activity {
         listenForMessages();
     }
 
+    @Override
+    protected void onDestroy() {
+        if (messageListener != null) messageListener.remove();
+        super.onDestroy();
+    }
+
     private void createScreen() {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(background);
+        root.setBackgroundResource(R.drawable.dogmatch_home_background);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
 
         LinearLayout header = new LinearLayout(this);
@@ -111,6 +124,7 @@ public class ChatActivity extends Activity {
         back.setGravity(Gravity.CENTER);
         back.setTextColor(orange);
         back.setOnClickListener(v -> finish());
+        UiMotion.bindPress(back);
 
         header.addView(back, new LinearLayout.LayoutParams(
                 dp(40), dp(45)
@@ -123,7 +137,8 @@ public class ChatActivity extends Activity {
         TextView name = text(otherDogName, 19, true);
         nameBox.addView(name);
 
-        TextView subtitle = text("ההתאמה החדשה שלכם ❤️", 12, false);
+        TextView subtitle = text(otherUid.startsWith("demo_dog_")
+                ? "שיחת הדגמה · תשובות לפי אופי הכלב" : "ההתאמה החדשה שלכם", 12, false);
         subtitle.setTextColor(muted);
         nameBox.addView(subtitle);
 
@@ -169,26 +184,28 @@ public class ChatActivity extends Activity {
                 0, dp(48), 1
         ));
 
-        TextView send = text("➤", 22, true);
-        send.setTextColor(white);
-        send.setGravity(Gravity.CENTER);
-        send.setBackground(round(orange, 30));
+        sendButton = text("➤", 22, true);
+        sendButton.setTextColor(white);
+        sendButton.setGravity(Gravity.CENTER);
+        sendButton.setBackground(round(orange, 30));
 
         LinearLayout.LayoutParams sendParams =
                 new LinearLayout.LayoutParams(dp(48), dp(48));
         sendParams.setMargins(dp(8), 0, 0, 0);
 
-        inputArea.addView(send, sendParams);
-        send.setOnClickListener(v -> sendMessage());
+        inputArea.addView(sendButton, sendParams);
+        sendButton.setOnClickListener(v -> sendMessage());
+        UiMotion.bindPress(sendButton);
 
         root.addView(inputArea);
 
         setContentView(root);
+        UiMotion.reveal(root);
     }
 
     private void listenForMessages() {
 
-        db.collection("chats")
+        messageListener = db.collection("chats")
                 .document(chatId)
                 .collection("messages")
                 .orderBy("timestamp", Query.Direction.ASCENDING)
@@ -205,18 +222,18 @@ public class ChatActivity extends Activity {
                         return;
                     }
 
-                    messagesContainer.removeAllViews();
-
-                    for (DocumentSnapshot document : snapshot.getDocuments()) {
-
-                        String sender = document.getString("senderId");
-                        String message = document.getString("message");
-
-                        if (message == null || sender == null) {
-                            continue;
+                    if (!initialMessagesLoaded) {
+                        messagesContainer.removeAllViews();
+                        for (DocumentSnapshot document : snapshot.getDocuments()) {
+                            appendMessage(document, false);
                         }
-
-                        addMessage(message, sender.equals(currentUid));
+                        initialMessagesLoaded = true;
+                    } else {
+                        for (DocumentChange change : snapshot.getDocumentChanges()) {
+                            if (change.getType() == DocumentChange.Type.ADDED) {
+                                appendMessage(change.getDocument(), true);
+                            }
+                        }
                     }
 
                     messagesScroll.post(() ->
@@ -231,6 +248,10 @@ public class ChatActivity extends Activity {
         if (message.isEmpty()) {
             return;
         }
+        if (!sendButton.isEnabled()) return;
+
+        sendButton.setEnabled(false);
+        sendButton.setAlpha(0.55f);
 
         Map<String, Object> data = new HashMap<>();
         data.put("senderId", currentUid);
@@ -244,6 +265,8 @@ public class ChatActivity extends Activity {
                 .add(data)
                 .addOnSuccessListener(documentReference -> {
 
+                    sendButton.setEnabled(true);
+                    sendButton.setAlpha(1f);
                     messageInput.setText("");
 
                     InputMethodManager keyboard =
@@ -254,14 +277,44 @@ public class ChatActivity extends Activity {
                         keyboard.hideSoftInputFromWindow(
                                 messageInput.getWindowToken(), 0);
                     }
+                    if (otherUid.startsWith("demo_dog_")) scheduleDemoReply(message);
                 })
-                .addOnFailureListener(error ->
-                        Toast.makeText(this,
-                                "שליחת ההודעה נכשלה",
-                                Toast.LENGTH_SHORT).show());
+                .addOnFailureListener(error -> {
+                    sendButton.setEnabled(true);
+                    sendButton.setAlpha(1f);
+                    Toast.makeText(this,
+                            "שליחת ההודעה נכשלה",
+                            Toast.LENGTH_SHORT).show();
+                });
     }
 
-    private void addMessage(String message, boolean mine) {
+    private void scheduleDemoReply(String incoming) {
+        sendButton.setEnabled(false);
+        new Handler(Looper.getMainLooper()).postDelayed(() -> db.collection("users")
+                .document(otherUid).get().addOnSuccessListener(profile -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    String persona = profile.getString("demoPersona");
+                    String reply = DemoChatResponder.reply(persona, incoming);
+                    Map<String, Object> data = new HashMap<>();
+                    data.put("senderId", otherUid);
+                    data.put("receiverId", currentUid);
+                    data.put("message", reply);
+                    data.put("timestamp", FieldValue.serverTimestamp());
+                    data.put("demoReply", true);
+                    db.collection("chats").document(chatId).collection("messages").add(data);
+                    sendButton.setEnabled(true);
+                }).addOnFailureListener(error -> sendButton.setEnabled(true)), 950);
+    }
+
+    private void appendMessage(DocumentSnapshot document, boolean animate) {
+        String sender = document.getString("senderId");
+        String message = document.getString("message");
+        if (message == null || sender == null) return;
+
+        addMessage(message, sender.equals(currentUid), animate);
+    }
+
+    private void addMessage(String message, boolean mine, boolean animate) {
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -281,6 +334,7 @@ public class ChatActivity extends Activity {
         messagesContainer.addView(row, new LinearLayout.LayoutParams(
                 -1, -2
         ));
+        if (animate) UiMotion.reveal(row);
     }
 
     private TextView text(String value, int size, boolean bold) {

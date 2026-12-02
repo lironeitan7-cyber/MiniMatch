@@ -7,7 +7,9 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import android.os.Bundle;
+import android.Manifest;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.BitmapFactory;
@@ -17,6 +19,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -29,6 +32,7 @@ import android.widget.ArrayAdapter;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.SetOptions;
 import com.google.firebase.storage.FirebaseStorage;
 import com.google.firebase.storage.StorageReference;
@@ -36,31 +40,55 @@ import com.google.firebase.storage.UploadTask;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class ProfileActivity extends AppCompatActivity {
 
     private EditText dogName, dogAge, breed, city, about;
     private Spinner sizeSpinner, energySpinner, personalitySpinner;
+    private Spinner playStyleSpinner, dogGenderSpinner, socialWithSpinner;
+    private Spinner vaccinationSpinner, sterilizationSpinner;
+    private CheckBox onlyVaccinatedToggle, onlySterilizedToggle;
+    private CheckBox breedingModeToggle;
     private Button saveButton, imageButton;
     private ImageView imagePreview;
 
     private FirebaseFirestore db;
     private FirebaseUser user;
     private FirebaseStorage storage;
+    private LocalDogProfileDatabase localProfileDatabase;
+    private final ExecutorService localDatabaseExecutor = Executors.newSingleThreadExecutor();
     private TextView title;
 
     private Uri selectedImageUri;
     private Bitmap selectedImageBitmap;
     private ActivityResultLauncher<String> galleryLauncher;
     private ActivityResultLauncher<Void> cameraLauncher;
+    private ActivityResultLauncher<String> cameraPermissionLauncher;
+    private ActivityResultLauncher<String> breedingDocumentLauncher;
     private String existingImageUrl = "";
+    private String activeBreedingDocumentKey;
+    private final Map<String, String> breedingDocumentUrls = new HashMap<>();
+    private final Map<String, TextView> breedingDocumentLabels = new HashMap<>();
 
     private boolean profileExists = false;
+    private LinearLayout profileSummary;
+    private LinearLayout profileForm;
+    private LinearLayout[] wizardSteps;
+    private TextView wizardProgress;
+    private TextView summaryName;
+    private TextView summaryDetails;
+    private ImageView summaryImage;
+    private Button previousStepButton;
+    private Button nextStepButton;
+    private int wizardStep = 0;
+    private boolean wizardHasRendered = false;
 
-    private final int orange = Color.rgb(235, 137, 65);
-    private final int dark = Color.rgb(57, 43, 34);
-    private final int background = Color.rgb(250, 246, 239);
-    private final int muted = Color.rgb(135, 119, 106);
+    private final int orange = Color.rgb(232, 112, 66);
+    private final int dark = Color.rgb(66, 56, 49);
+    private final int background = Color.rgb(255, 244, 233);
+    private final int muted = Color.rgb(142, 126, 115);
     private final int white = Color.WHITE;
 
     @Override
@@ -77,17 +105,34 @@ public class ProfileActivity extends AppCompatActivity {
 
         db = FirebaseFirestore.getInstance();
         storage = FirebaseStorage.getInstance();
+        localProfileDatabase = new LocalDogProfileDatabase(this);
         galleryLauncher = registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
             if (uri != null) {
                 selectedImageUri = uri; selectedImageBitmap = null;
-                imagePreview.setImageURI(uri); imageButton.setText("׳ ׳‘׳—׳¨׳” ׳×׳׳•׳ ׳” ׳׳”׳’׳׳¨׳™׳” ג“");
+                imagePreview.setImageURI(uri);
+                imageButton.setText("תמונה נבחרה מהגלריה ✓");
+                UiMotion.reveal(imagePreview);
             }
         });
         cameraLauncher = registerForActivityResult(new ActivityResultContracts.TakePicturePreview(), bitmap -> {
             if (bitmap != null) {
                 selectedImageBitmap = bitmap; selectedImageUri = null;
-                imagePreview.setImageBitmap(bitmap); imageButton.setText("׳”׳×׳׳•׳ ׳” ׳¦׳•׳׳׳” ג“");
+                imagePreview.setImageBitmap(bitmap);
+                imageButton.setText("תמונה צולמה ✓");
+                UiMotion.reveal(imagePreview);
             }
+        });
+        cameraPermissionLauncher = registerForActivityResult(
+                new ActivityResultContracts.RequestPermission(), granted -> {
+                    if (granted) {
+                        cameraLauncher.launch(null);
+                    } else {
+                        Toast.makeText(this, "כדי לצלם תמונת פרופיל צריך לאשר גישה למצלמה.",
+                                Toast.LENGTH_LONG).show();
+                    }
+                });
+        breedingDocumentLauncher = registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
+            if (uri != null && activeBreedingDocumentKey != null) uploadBreedingDocument(uri);
         });
 
         getWindow().setStatusBarColor(background);
@@ -102,208 +147,209 @@ public class ProfileActivity extends AppCompatActivity {
     }
 
     @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-
-        if (requestCode == 100 && resultCode == RESULT_OK && data != null) {
-            selectedImageUri = data.getData();
-
-            if (selectedImageUri != null) {
-                imagePreview.setImageURI(selectedImageUri);
-
-                Toast.makeText(this,
-                        "התמונה נבחרה בהצלחה 🐶",
-                        Toast.LENGTH_SHORT).show();
-            }
-        }
+    protected void onDestroy() {
+        localDatabaseExecutor.shutdown();
+        super.onDestroy();
     }
 
     private void createScreen() {
-
-        ScrollView scrollView = new ScrollView(this);
-        scrollView.setFillViewport(true);
-        scrollView.setBackgroundColor(background);
-        scrollView.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setGravity(Gravity.CENTER_HORIZONTAL);
+        root.setBackgroundResource(R.drawable.dogmatch_home_background);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        root.setPadding(dp(24), dp(25), dp(24), dp(30));
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(20), dp(18), dp(20), dp(24));
+        content.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        scroll.addView(content);
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        root.addView(AppNavigation.create(this, "profile"));
+        setContentView(root);
 
-        scrollView.addView(root);
-        setContentView(scrollView);
-
-        TextView logo = new TextView(this);
-        logo.setText("🐾  DogMatch");
-        logo.setTextSize(25);
-        logo.setTextColor(dark);
-        logo.setTypeface(null, Typeface.BOLD);
-        logo.setGravity(Gravity.CENTER);
-        root.addView(logo);
-
-        TextView dogIcon = new TextView(this);
-        dogIcon.setText("🐶");
-        dogIcon.setTextSize(55);
-        dogIcon.setGravity(Gravity.CENTER);
-
-        LinearLayout.LayoutParams iconParams =
-                new LinearLayout.LayoutParams(-1, dp(85));
-        iconParams.setMargins(0, dp(15), 0, dp(5));
-        root.addView(dogIcon, iconParams);
-
-        title = new TextView(this);
-        title.setText("הפרופיל של הכלב שלך");
-        title.setTextSize(26);
-        title.setTextColor(dark);
-        title.setTypeface(null, Typeface.BOLD);
-        title.setGravity(Gravity.CENTER);
-        root.addView(title);
-
-        TextView subtitle = new TextView(this);
-        subtitle.setText("כאן אפשר לראות ולעדכן את הפרטים של הכלב");
-        subtitle.setTextSize(14);
+        title = text("הפרופיל שלי", 26, true);
+        content.addView(title);
+        TextView subtitle = text("הכל מתחיל בהיכרות טובה", 14, false);
         subtitle.setTextColor(muted);
-        subtitle.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams subParams = new LinearLayout.LayoutParams(-1, -2);
+        subParams.topMargin = dp(4); subParams.bottomMargin = dp(18);
+        content.addView(subtitle, subParams);
 
-        LinearLayout.LayoutParams subtitleParams =
-                new LinearLayout.LayoutParams(-1, -2);
-        subtitleParams.setMargins(0, dp(9), 0, dp(23));
-        root.addView(subtitle, subtitleParams);
+        profileSummary = new LinearLayout(this);
+        profileSummary.setOrientation(LinearLayout.VERTICAL);
+        profileSummary.setPadding(dp(18), dp(18), dp(18), dp(18));
+        profileSummary.setBackground(rounded(white, 22));
+        profileSummary.setElevation(dp(3));
+        profileSummary.setVisibility(View.GONE);
+        content.addView(profileSummary, new LinearLayout.LayoutParams(-1, -2));
+        summaryImage = new ImageView(this);
+        summaryImage.setImageResource(R.drawable.dog_pexels_golden);
+        summaryImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        summaryImage.setClipToOutline(true);
+        profileSummary.addView(summaryImage, new LinearLayout.LayoutParams(-1, dp(220)));
+        summaryName = text("הכלב שלי", 24, true);
+        LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(-1, -2);
+        nameParams.topMargin = dp(15); profileSummary.addView(summaryName, nameParams);
+        summaryDetails = text("", 14, false); summaryDetails.setTextColor(muted);
+        LinearLayout.LayoutParams detailsParams = new LinearLayout.LayoutParams(-1, -2);
+        detailsParams.topMargin = dp(6); profileSummary.addView(summaryDetails, detailsParams);
+        Button edit = actionButton("עריכת פרטים", orange, white);
+        Button restart = actionButton("מילוי מחדש", Color.rgb(238, 240, 236), dark);
+        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(-1, dp(50));
+        actionParams.topMargin = dp(12); profileSummary.addView(edit, actionParams);
+        LinearLayout.LayoutParams restartParams = new LinearLayout.LayoutParams(-1, dp(48));
+        restartParams.topMargin = dp(7); profileSummary.addView(restart, restartParams);
+        edit.setOnClickListener(v -> showWizard());
+        restart.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle("מתחילים מחדש?")
+                .setMessage("השאלון ייפתח כדי שתוכלו לעדכן את כל הפרטים.")
+                .setNegativeButton("ביטול", null)
+                .setPositiveButton("פתיחת השאלון", (d, w) -> { resetWizardFields(); showWizard(); })
+                .show());
 
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        card.setPadding(dp(20), dp(22), dp(20), dp(22));
-        card.setBackground(rounded(white, 22));
-        card.setElevation(dp(5));
+        profileForm = new LinearLayout(this);
+        profileForm.setOrientation(LinearLayout.VERTICAL);
+        content.addView(profileForm, new LinearLayout.LayoutParams(-1, -2));
+        wizardProgress = text("שלב 1 מתוך 4", 14, true);
+        wizardProgress.setTextColor(Color.rgb(34, 77, 73));
+        profileForm.addView(wizardProgress);
+        wizardSteps = new LinearLayout[4];
+        for (int i = 0; i < wizardSteps.length; i++) {
+            wizardSteps[i] = new LinearLayout(this);
+            wizardSteps[i].setOrientation(LinearLayout.VERTICAL);
+            wizardSteps[i].setPadding(dp(18), dp(18), dp(18), dp(18));
+            wizardSteps[i].setBackground(rounded(white, 22));
+            wizardSteps[i].setElevation(dp(3));
+            LinearLayout.LayoutParams pageParams = new LinearLayout.LayoutParams(-1, -2);
+            pageParams.topMargin = dp(10); profileForm.addView(wizardSteps[i], pageParams);
+        }
+        TextView[] pageTitles = {text("קודם נכיר", 20, true), text("איך הוא אוהב לבלות?", 20, true),
+                text("פרטים שעוזרים לשמור על מפגש טוב", 19, true), text("עוד כמה דברים קטנים", 20, true)};
+        for (int i = 0; i < 4; i++) wizardSteps[i].addView(pageTitles[i]);
 
-        TextView sectionTitle = new TextView(this);
-        sectionTitle.setText("פרטי הכלב 🐕");
-        sectionTitle.setTextSize(20);
-        sectionTitle.setTextColor(dark);
-        sectionTitle.setTypeface(null, Typeface.BOLD);
-        sectionTitle.setGravity(Gravity.RIGHT);
-        card.addView(sectionTitle);
-
-        TextView imageLabel = new TextView(this);
-        imageLabel.setText("תמונה של הכלב");
-        imageLabel.setTextSize(14);
-        imageLabel.setTextColor(dark);
-        imageLabel.setTypeface(null, Typeface.BOLD);
-        imageLabel.setGravity(Gravity.RIGHT);
-
-        LinearLayout.LayoutParams imageLabelParams =
-                new LinearLayout.LayoutParams(-1, -2);
-        imageLabelParams.setMargins(0, dp(20), 0, dp(8));
-        card.addView(imageLabel, imageLabelParams);
-
+        LinearLayout basics = wizardSteps[0];
         imagePreview = new ImageView(this);
-        imagePreview.setImageResource(android.R.drawable.ic_menu_camera);
+        imagePreview.setImageResource(R.drawable.dog_pexels_golden);
         imagePreview.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        imagePreview.setBackground(rounded(
-                Color.rgb(250, 232, 211), 18));
+        imagePreview.setBackground(rounded(Color.rgb(232, 235, 229), 18));
         imagePreview.setClipToOutline(true);
+        LinearLayout.LayoutParams imageParams = new LinearLayout.LayoutParams(-1, dp(170));
+        imageParams.topMargin = dp(14); basics.addView(imagePreview, imageParams);
+        imageButton = actionButton("בחירת תמונה", Color.rgb(228, 240, 236), Color.rgb(34, 77, 73));
+        LinearLayout.LayoutParams imgBtnParams = new LinearLayout.LayoutParams(-1, dp(46));
+        imgBtnParams.topMargin = dp(8); basics.addView(imageButton, imgBtnParams);
+        imageButton.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("בחירת תמונה")
+                .setItems(new CharSequence[]{"בחירה מהגלריה", "צילום עכשיו"}, (d, which) -> {
+                    if (which == 0) galleryLauncher.launch("image/*");
+                    else cameraPermissionLauncher.launch(Manifest.permission.CAMERA);
+                }).setNegativeButton("ביטול", null).show());
+        addField(basics, "השם שלו", dogName = createField("למשל: מקס"));
+        dogAge = createField("גיל בשנים"); dogAge.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        addField(basics, "בן כמה הוא?", dogAge);
+        addField(basics, "מה הגזע?", breed = createField("למשל: גולדן רטריבר"));
+        addField(basics, "עיר מגורים", city = createField("העיר שלכם"));
 
-        LinearLayout.LayoutParams imageParams =
-                new LinearLayout.LayoutParams(-1, dp(190));
-        card.addView(imagePreview, imageParams);
+        LinearLayout personality = wizardSteps[1];
+        addSpinnerField(personality, "מה הגודל שלו?", new String[]{"בחר גודל", "קטן", "בינוני", "גדול"}, 0);
+        addSpinnerField(personality, "רמת האנרגיה", new String[]{"בחר רמת אנרגיה", "רגועה", "בינונית", "גבוהה"}, 1);
+        addSpinnerField(personality, "איך האופי שלו?", new String[]{"בחר אופי", "חברותי", "שובב", "רגוע", "ביישן", "אנרגטי"}, 2);
+        addSpinnerField(personality, "סגנון המשחק האהוב", new String[]{"בחר סגנון משחק", "ריצות ארוכות", "משחקי כדור", "משחק רגוע", "מפגש חברתי"}, 3);
 
-        imageButton = new Button(this);
-        imageButton.setText("בחירת תמונה מהגלריה 📷");
-        imageButton.setTextSize(14);
-        imageButton.setTextColor(dark);
-        imageButton.setAllCaps(false);
-        imageButton.setBackground(rounded(
-                Color.rgb(255, 232, 207), 15));
+        LinearLayout safety = wizardSteps[2];
+        addSpinnerField(safety, "מין הכלב", new String[]{"בחרו מין", "זכר", "נקבה"}, 4);
+        addSpinnerField(safety, "עם מי נוח לו להיפגש?", new String[]{"בחרו העדפה", "זכרים ונקבות", "זכרים בלבד", "נקבות בלבד"}, 5);
+        addSpinnerField(safety, "סטטוס חיסונים", new String[]{"בחרו סטטוס", "חיסונים מעודכנים", "חלקיים/בתהליך", "לא ידוע"}, 6);
+        addSpinnerField(safety, "עיקור או סירוס", new String[]{"בחרו סטטוס", "מעוקר/ת", "עדיין לא", "לא ידוע"}, 7);
+        onlyVaccinatedToggle = createFilterToggle("להציג רק כלבים עם חיסונים מעודכנים"); safety.addView(onlyVaccinatedToggle);
+        onlySterilizedToggle = createFilterToggle("להציג רק כלבים מעוקרים או מסורסים"); safety.addView(onlySterilizedToggle);
 
-        LinearLayout.LayoutParams imageButtonParams =
-                new LinearLayout.LayoutParams(-1, dp(50));
-        imageButtonParams.setMargins(0, dp(10), 0, dp(5));
-        card.addView(imageButton, imageButtonParams);
+        LinearLayout more = wizardSteps[3];
+        about = createField("מה הוא אוהב? מה כדאי לדעת?");
+        about.setSingleLine(false); about.setMinLines(3); about.setGravity(Gravity.RIGHT | Gravity.TOP);
+        addField(more, "כמה מילים עליו", about);
+        TextView breedingTitle = text("מסלול זיווג אחראי", 18, true);
+        LinearLayout.LayoutParams breedTitleParams = new LinearLayout.LayoutParams(-1, -2);
+        breedTitleParams.topMargin = dp(18); more.addView(breedingTitle, breedTitleParams);
+        breedingModeToggle = createFilterToggle("הכלב מחפש זיווג"); more.addView(breedingModeToggle);
+        TextView breedingInfo = text("התמונות עוזרות ל-AI לזהות כלב וגזעים מוכרים. מסמכים שהועלו מוצגים כלא מאומתים.", 12, false);
+        breedingInfo.setTextColor(muted); more.addView(breedingInfo);
+        addBreedingDocumentButton(more, "תעודת יוחסין", "pedigreeDocumentUrl");
+        addBreedingDocumentButton(more, "בדיקה גנטית", "geneticDocumentUrl");
+        addBreedingDocumentButton(more, "אישור וטרינרי", "veterinaryDocumentUrl");
 
-        imageButton.setOnClickListener(v -> {
-            Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
-            intent.setType("image/*");
-            startActivityForResult(intent, 100);
-        });
+        previousStepButton = actionButton("חזרה", Color.rgb(238, 240, 236), dark);
+        nextStepButton = actionButton("המשך", Color.rgb(34, 77, 73), white);
+        LinearLayout controls = new LinearLayout(this);
+        controls.setOrientation(LinearLayout.HORIZONTAL); controls.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        LinearLayout.LayoutParams ctl = new LinearLayout.LayoutParams(0, dp(52), 1);
+        ctl.setMargins(dp(4), dp(12), dp(4), 0); controls.addView(nextStepButton, ctl);
+        LinearLayout.LayoutParams ctl2 = new LinearLayout.LayoutParams(0, dp(52), 1);
+        ctl2.setMargins(dp(4), dp(12), dp(4), 0); controls.addView(previousStepButton, ctl2);
+        profileForm.addView(controls);
+        previousStepButton.setOnClickListener(v -> setWizardStep(wizardStep - 1));
+        nextStepButton.setOnClickListener(v -> { if (wizardStep < 3) setWizardStep(wizardStep + 1); else saveProfile(); });
+        saveButton = nextStepButton;
+        UiMotion.bindPress(nextStepButton); UiMotion.bindPress(previousStepButton);
+        setWizardStep(0);
+        UiMotion.reveal(content);
+    }
 
-        dogName = createField("למשל: מקס");
-        addField(card, "איך קוראים לכלב?", dogName);
+    private TextView text(String value, int size, boolean bold) {
+        TextView view = new TextView(this); view.setText(value); view.setTextSize(size);
+        view.setTextColor(dark); view.setGravity(Gravity.RIGHT);
+        view.setTypeface(Typeface.create("sans-serif-rounded", bold ? Typeface.BOLD : Typeface.NORMAL));
+        return view;
+    }
 
-        dogAge = createField("גיל בשנים");
-        dogAge.setInputType(
-                android.text.InputType.TYPE_CLASS_NUMBER);
-        addField(card, "בן כמה הכלב?", dogAge);
+    private Button actionButton(String label, int fill, int foreground) {
+        Button button = new Button(this); button.setText(label); button.setAllCaps(false);
+        button.setTextColor(foreground); button.setTextSize(14); button.setTypeface(null, Typeface.BOLD);
+        button.setBackground(rounded(fill, 16)); UiMotion.bindPress(button); return button;
+    }
 
-        breed = createField("למשל: גולדן רטריבר");
-        addField(card, "מה הגזע שלו?", breed);
+    private void showWizard() {
+        profileSummary.setVisibility(View.GONE);
+        profileForm.setVisibility(View.VISIBLE);
+        setWizardStep(0);
+        UiMotion.reveal(profileForm);
+    }
 
-        city = createField("עיר מגורים");
-        addField(card, "איפה אתם גרים?", city);
+    private void setWizardStep(int step) {
+        int previousStep = wizardStep;
+        wizardStep = Math.max(0, Math.min(3, step));
+        for (int i = 0; i < wizardSteps.length; i++) wizardSteps[i].setVisibility(i == wizardStep ? View.VISIBLE : View.GONE);
+        LinearLayout page = wizardSteps[wizardStep];
+        page.animate().cancel();
+        if (wizardHasRendered && previousStep != wizardStep) {
+            page.setAlpha(0f);
+            page.setTranslationY(dp(9));
+            page.animate().alpha(1f).translationY(0f).setDuration(220)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f)).start();
+        } else {
+            page.setAlpha(1f);
+            page.setTranslationY(0f);
+        }
+        wizardHasRendered = true;
+        wizardProgress.setText("שלב " + (wizardStep + 1) + " מתוך 4");
+        previousStepButton.setVisibility(wizardStep == 0 ? View.INVISIBLE : View.VISIBLE);
+        nextStepButton.setText(wizardStep == 3 ? (profileExists ? "שמירת עדכון" : "יצירת הפרופיל") : "המשך");
+    }
 
-        addSpinnerField(card, "מה הגודל של הכלב?",
-                new String[]{"בחר גודל", "קטן", "בינוני", "גדול"}, 0);
-
-        addSpinnerField(card, "מה רמת האנרגיה שלו?",
-                new String[]{"בחר רמת אנרגיה", "רגועה", "בינונית", "גבוהה"}, 1);
-
-        addSpinnerField(card, "איך האופי שלו?",
-                new String[]{"בחר אופי", "חברותי", "שובב", "רגוע", "ביישן", "אנרגטי"}, 2);
-
-        about = createField("ספרו לנו קצת על הכלב...");
-        about.setSingleLine(false);
-        about.setMinLines(3);
-        about.setGravity(Gravity.RIGHT | Gravity.TOP);
-        about.setImeOptions(EditorInfo.IME_ACTION_DONE);
-        addField(card, "קצת עליו", about);
-
-        saveButton = new Button(this);
-        saveButton.setText("טוענים את הפרופיל...");
-        saveButton.setTextSize(16);
-        saveButton.setTypeface(null, Typeface.BOLD);
-        saveButton.setTextColor(white);
-        saveButton.setAllCaps(false);
-        saveButton.setEnabled(false);
-        saveButton.setBackground(rounded(orange, 17));
-
-        LinearLayout.LayoutParams buttonParams =
-                new LinearLayout.LayoutParams(-1, dp(56));
-        buttonParams.setMargins(0, dp(25), 0, 0);
-        card.addView(saveButton, buttonParams);
-
-        root.addView(card, new LinearLayout.LayoutParams(-1, -2));
-
-        Button homeButton = new Button(this);
-        homeButton.setText("חזרה למסך הבית");
-        homeButton.setTextSize(15);
-        homeButton.setTextColor(dark);
-        homeButton.setAllCaps(false);
-        homeButton.setBackground(rounded(
-                Color.rgb(255, 232, 207), 16));
-
-        LinearLayout.LayoutParams homeParams =
-                new LinearLayout.LayoutParams(-1, dp(52));
-        homeParams.setMargins(0, dp(15), 0, 0);
-        root.addView(homeButton, homeParams);
-
-        homeButton.setOnClickListener(v -> goHome());
-
-        TextView footer = new TextView(this);
-        footer.setText("A better friend for every dog. 🐾");
-        footer.setTextSize(12);
-        footer.setTextColor(muted);
-        footer.setGravity(Gravity.CENTER);
-
-        LinearLayout.LayoutParams footerParams =
-                new LinearLayout.LayoutParams(-1, dp(45));
-        footerParams.setMargins(0, dp(15), 0, 0);
-        root.addView(footer, footerParams);
-
-        saveButton.setOnClickListener(v -> saveProfile());
+    private void resetWizardFields() {
+        dogName.setText(""); dogAge.setText(""); breed.setText(""); city.setText(""); about.setText("");
+        for (Spinner spinner : new Spinner[]{sizeSpinner, energySpinner, personalitySpinner, playStyleSpinner,
+                dogGenderSpinner, socialWithSpinner, vaccinationSpinner, sterilizationSpinner}) spinner.setSelection(0);
+        onlyVaccinatedToggle.setChecked(false); onlySterilizedToggle.setChecked(false); breedingModeToggle.setChecked(false);
+        breedingDocumentUrls.clear(); existingImageUrl = ""; selectedImageUri = null; selectedImageBitmap = null;
+        for (TextView label : breedingDocumentLabels.values()) label.setText("לא הועלה · לא מאומת");
+        imagePreview.setImageResource(R.drawable.dog_pexels_golden);
     }
 
     private void loadProfile() {
+
+        saveButton.setEnabled(false);
+        saveButton.setText("טוענים את הפרופיל...");
 
         db.collection("users")
                 .document(user.getUid())
@@ -311,56 +357,166 @@ public class ProfileActivity extends AppCompatActivity {
                 .addOnSuccessListener(document -> {
 
                     if (document.exists()) {
-
-                        profileExists = true;
-
-                        dogName.setText(document.getString("dogName"));
-
-                        Object age = document.get("dogAge");
-                        if (age != null) {
-                            dogAge.setText(String.valueOf(age));
+                        Map<String, Object> profile = document.getData();
+                        if (profile != null) {
+                            cacheProfileLocally(profile);
+                            showProfile(profile);
                         }
-
-                        breed.setText(document.getString("breed"));
-                        city.setText(document.getString("city"));
-                        about.setText(document.getString("about"));
-
-                        setSpinnerValue(sizeSpinner,
-                                document.getString("size"));
-
-                        setSpinnerValue(energySpinner,
-                                document.getString("energy"));
-
-                        setSpinnerValue(personalitySpinner,
-                                document.getString("personality"));
-
-                        existingImageUrl = document.getString("imageUrl");
-
-                        if (existingImageUrl != null &&
-                                !existingImageUrl.isEmpty()) {
-                            loadProfileImage(existingImageUrl);
-                        }
-
-                        title.setText("הפרופיל של הכלב שלך 🐾");
-                        saveButton.setText("עדכון הפרופיל 🐾");
 
                     } else {
 
                         profileExists = false;
-                        title.setText("בואו נכיר את הכלב שלך!");
-                        saveButton.setText("שמירת פרופיל הכלב 🐾");
+                        title.setText("בואו נכיר");
+                        profileSummary.setVisibility(View.GONE);
+                        profileForm.setVisibility(View.VISIBLE);
+                        setWizardStep(0);
+                        saveButton.setText("המשך");
                     }
 
                     saveButton.setEnabled(true);
+                    saveButton.setOnClickListener(v -> saveProfile());
                 })
-                .addOnFailureListener(e -> {
+                .addOnFailureListener(this::loadCachedProfileAfterNetworkError);
+    }
 
-                    saveButton.setText("טעינת הפרופיל נכשלה");
-                    saveButton.setEnabled(false);
+    private void showProfile(Map<String, Object> profile) {
+        profileExists = true;
+        dogName.setText(profileText(profile, "dogName"));
+        dogAge.setText(profileText(profile, "dogAge"));
+        breed.setText(profileText(profile, "breed"));
+        city.setText(profileText(profile, "city"));
+        about.setText(profileText(profile, "about"));
+        setSpinnerValue(sizeSpinner, profileText(profile, "size"));
+        setSpinnerValue(energySpinner, profileText(profile, "energy"));
+        setSpinnerValue(personalitySpinner, profileText(profile, "personality"));
+        setSpinnerValue(playStyleSpinner, profileText(profile, "playStyle"));
+        setSpinnerValue(dogGenderSpinner, profileText(profile, "dogGender"));
+        setSpinnerValue(socialWithSpinner, profileText(profile, "socialWith"));
+        setSpinnerValue(vaccinationSpinner, profileText(profile, "vaccinationStatus"));
+        setSpinnerValue(sterilizationSpinner, profileText(profile, "sterilizationStatus"));
+        onlyVaccinatedToggle.setChecked(Boolean.TRUE.equals(profile.get("onlyVaccinatedMatches")));
+        onlySterilizedToggle.setChecked(Boolean.TRUE.equals(profile.get("onlySterilizedMatches")));
+        breedingModeToggle.setChecked(Boolean.TRUE.equals(profile.get("seekingBreeding"))
+                || Boolean.TRUE.equals(profile.get("breedingMode")));
+        loadBreedingDocument(profileText(profile, "pedigreeDocumentUrl"), "pedigreeDocumentUrl");
+        loadBreedingDocument(profileText(profile, "geneticDocumentUrl"), "geneticDocumentUrl");
+        loadBreedingDocument(profileText(profile, "veterinaryDocumentUrl"), "veterinaryDocumentUrl");
 
-                    Toast.makeText(this,
-                            "לא הצלחנו לטעון את הפרופיל: " + e.getMessage(),
+        existingImageUrl = profileText(profile, "imageUrl");
+        summaryName.setText(value(profileText(profile, "dogName"), "הכלב שלי"));
+        String age = profileText(profile, "dogAge");
+        summaryDetails.setText(value(profileText(profile, "breed"), "גזע לא צוין")
+                + " · " + (age.isEmpty() ? "גיל לא צוין" : age + " שנים") + "\n"
+                + value(profileText(profile, "city"), "מיקום לא צוין")
+                + " · " + value(profileText(profile, "energy"), "אופי לא צוין"));
+        summaryImage.setImageResource(DogImages.resourceForName(profileText(profile, "dogName")));
+        imagePreview.setImageResource(DogImages.resourceForName(profileText(profile, "dogName")));
+        if (!existingImageUrl.isEmpty()) loadProfileImage(existingImageUrl);
+        title.setText("הפרופיל שלי");
+        profileForm.setVisibility(View.GONE);
+        profileSummary.setVisibility(View.VISIBLE);
+        UiMotion.reveal(profileSummary);
+        saveButton.setText("שמירת עדכון");
+        saveButton.setEnabled(true);
+        saveButton.setOnClickListener(v -> saveProfile());
+        imageButton.setEnabled(true);
+    }
+
+    private void loadCachedProfileAfterNetworkError(Exception error) {
+        if (localDatabaseExecutor.isShutdown()) return;
+        localDatabaseExecutor.execute(() -> {
+            Map<String, Object> cached = localProfileDatabase.readProfile(user.getUid());
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (cached == null) {
+                    saveButton.setText("טעינה נכשלה · לנסות שוב");
+                    saveButton.setEnabled(true);
+                    saveButton.setOnClickListener(v -> loadProfile());
+                    Toast.makeText(this, "לא הצלחנו לטעון את הפרופיל. בדקו את החיבור ונסו שוב.",
                             Toast.LENGTH_LONG).show();
+                    return;
+                }
+                showProfile(cached);
+                Toast.makeText(this, "מוצג עותק מקומי שמור. התחברו לרשת כדי לסנכרן שינויים.",
+                        Toast.LENGTH_LONG).show();
+            });
+        });
+    }
+
+    private void cacheProfileLocally(Map<String, Object> profile) {
+        if (localDatabaseExecutor.isShutdown()) return;
+        Map<String, Object> copy = new HashMap<>(profile);
+        localDatabaseExecutor.execute(() -> localProfileDatabase.saveProfile(user.getUid(), copy));
+    }
+
+    private String profileText(Map<String, Object> profile, String key) {
+        Object value = profile.get(key);
+        return value == null ? "" : String.valueOf(value);
+    }
+
+    private String value(String value, String fallback) {
+        return value == null || value.trim().isEmpty() ? fallback : value;
+    }
+
+    private void addBreedingDocumentButton(LinearLayout card, String title, String key) {
+        Button button = new Button(this);
+        button.setText("העלאת " + title);
+        button.setAllCaps(false);
+        button.setTextColor(dark);
+        button.setBackground(rounded(Color.rgb(238, 240, 236), 14));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, dp(46));
+        params.topMargin = dp(7);
+        card.addView(button, params);
+        TextView label = new TextView(this);
+        label.setText("לא הועלה מסמך");
+        label.setTextSize(11);
+        label.setTextColor(muted);
+        card.addView(label);
+        breedingDocumentLabels.put(key, label);
+        button.setOnClickListener(v -> {
+            activeBreedingDocumentKey = key;
+            breedingDocumentLauncher.launch("*/*");
+        });
+        UiMotion.bindPress(button);
+    }
+
+    private void loadBreedingDocument(String url, String key) {
+        if (url == null || url.trim().isEmpty()) return;
+        breedingDocumentUrls.put(key, url);
+        TextView label = breedingDocumentLabels.get(key);
+        if (label != null) label.setText(url.startsWith("demo://")
+                ? "מסמך הדגמה · לא מאומת" : "הועלה · לא מאומת");
+    }
+
+    private void uploadBreedingDocument(Uri uri) {
+        String mime = getContentResolver().getType(uri);
+        if (mime == null || !(mime.equals("application/pdf") || mime.startsWith("image/"))) {
+            Toast.makeText(this, "אפשר להעלות קובץ PDF או תמונה בלבד", Toast.LENGTH_LONG).show();
+            return;
+        }
+        String key = activeBreedingDocumentKey;
+        TextView label = breedingDocumentLabels.get(key);
+        if (label != null) label.setText("מעלים את המסמך...");
+        StorageReference reference = storage.getReference().child("breeding_documents")
+                .child(user.getUid()).child(key + "_" + System.currentTimeMillis());
+        reference.putFile(uri)
+                .continueWithTask(task -> {
+                    if (!task.isSuccessful()) throw task.getException();
+                    return reference.getDownloadUrl();
+                })
+                .addOnSuccessListener(downloadUri -> {
+                    String downloadUrl = downloadUri.toString();
+                    breedingDocumentUrls.put(key, downloadUrl);
+                    if (label != null) label.setText("הועלה · לא מאומת");
+                    Map<String, Object> update = new HashMap<>();
+                    update.put(key, downloadUrl);
+                    update.put(key.replace("Url", "Status"), "הועלה על ידי הבעלים · לא אומת");
+                    db.collection("users").document(user.getUid()).set(update, SetOptions.merge());
+                    Toast.makeText(this, "המסמך נשמר. יש לוודא אותו מול וטרינר/ית.", Toast.LENGTH_LONG).show();
+                })
+                .addOnFailureListener(error -> {
+                    if (label != null) label.setText("ההעלאה נכשלה · אפשר לנסות שוב");
+                    Toast.makeText(this, "לא הצלחנו להעלות את המסמך", Toast.LENGTH_SHORT).show();
                 });
     }
 
@@ -372,9 +528,8 @@ public class ProfileActivity extends AppCompatActivity {
 
             imageRef.getBytes(5 * 1024 * 1024)
                     .addOnSuccessListener(bytes -> {
-                        imagePreview.setImageBitmap(
-                                BitmapFactory.decodeByteArray(
-                                        bytes, 0, bytes.length));
+                        Bitmap image = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                        if (image != null) { imagePreview.setImageBitmap(image); summaryImage.setImageBitmap(image); }
                     })
                     .addOnFailureListener(e ->
                             Toast.makeText(this,
@@ -441,9 +596,29 @@ public class ProfileActivity extends AppCompatActivity {
             sizeSpinner = spinner;
         } else if (spinnerNumber == 1) {
             energySpinner = spinner;
-        } else {
+        } else if (spinnerNumber == 2) {
             personalitySpinner = spinner;
+        } else if (spinnerNumber == 3) {
+            playStyleSpinner = spinner;
+        } else if (spinnerNumber == 4) {
+            dogGenderSpinner = spinner;
+        } else if (spinnerNumber == 5) {
+            socialWithSpinner = spinner;
+        } else if (spinnerNumber == 6) {
+            vaccinationSpinner = spinner;
+        } else {
+            sterilizationSpinner = spinner;
         }
+    }
+
+    private CheckBox createFilterToggle(String label) {
+        CheckBox toggle = new CheckBox(this);
+        toggle.setText(label);
+        toggle.setTextSize(13);
+        toggle.setTextColor(dark);
+        toggle.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        toggle.setButtonTintList(ColorStateList.valueOf(orange));
+        return toggle;
     }
 
     private void addField(LinearLayout card, String labelText,
@@ -506,8 +681,7 @@ public class ProfileActivity extends AppCompatActivity {
         String dogAbout = about.getText().toString().trim();
 
         if (name.isEmpty() || ageText.isEmpty() ||
-                dogBreed.isEmpty() || dogCity.isEmpty() ||
-                dogAbout.isEmpty()) {
+                dogBreed.isEmpty() || dogCity.isEmpty()) {
 
             Toast.makeText(this,
                     "יש למלא את כל הפרטים",
@@ -517,10 +691,15 @@ public class ProfileActivity extends AppCompatActivity {
 
         if (sizeSpinner.getSelectedItemPosition() == 0 ||
                 energySpinner.getSelectedItemPosition() == 0 ||
-                personalitySpinner.getSelectedItemPosition() == 0) {
+                personalitySpinner.getSelectedItemPosition() == 0 ||
+                playStyleSpinner.getSelectedItemPosition() == 0 ||
+                dogGenderSpinner.getSelectedItemPosition() == 0 ||
+                socialWithSpinner.getSelectedItemPosition() == 0 ||
+                vaccinationSpinner.getSelectedItemPosition() == 0 ||
+                sterilizationSpinner.getSelectedItemPosition() == 0) {
 
             Toast.makeText(this,
-                    "יש לבחור גודל, אנרגיה ואופי",
+                    "יש להשלים את פרטי ההתאמה והבטיחות",
                     Toast.LENGTH_SHORT).show();
             return;
         }
@@ -552,9 +731,23 @@ public class ProfileActivity extends AppCompatActivity {
         profile.put("size", sizeSpinner.getSelectedItem().toString());
         profile.put("energy", energySpinner.getSelectedItem().toString());
         profile.put("personality", personalitySpinner.getSelectedItem().toString());
+        profile.put("playStyle", playStyleSpinner.getSelectedItem().toString());
+        profile.put("dogGender", dogGenderSpinner.getSelectedItem().toString());
+        profile.put("socialWith", socialWithSpinner.getSelectedItem().toString());
+        profile.put("vaccinationStatus", vaccinationSpinner.getSelectedItem().toString());
+        profile.put("sterilizationStatus", sterilizationSpinner.getSelectedItem().toString());
+        profile.put("onlyVaccinatedMatches", onlyVaccinatedToggle.isChecked());
+        profile.put("onlySterilizedMatches", onlySterilizedToggle.isChecked());
+        profile.put("seekingBreeding", breedingModeToggle.isChecked());
+        profile.put("seekingBreeding", breedingModeToggle.isChecked());
+        profile.put("breedingMode", breedingModeToggle.isChecked());
         profile.put("about", dogAbout);
         profile.put("email", user.getEmail());
         profile.put("ownerName", user.getDisplayName());
+        profile.putAll(breedingDocumentUrls);
+        for (String key : new String[]{"pedigreeDocumentUrl", "geneticDocumentUrl", "veterinaryDocumentUrl"}) {
+            if (!breedingDocumentUrls.containsKey(key)) profile.put(key, FieldValue.delete());
+        }
 
         saveButton.setEnabled(false);
         imageButton.setEnabled(false);
@@ -562,9 +755,31 @@ public class ProfileActivity extends AppCompatActivity {
 
         if (selectedImageUri != null) {
             uploadImageAndSave(profile);
+        } else if (selectedImageBitmap != null) {
+            uploadBitmapAndSave(profile);
         } else {
             saveProfileToFirestore(profile, existingImageUrl);
         }
+    }
+
+    private void uploadBitmapAndSave(Map<String, Object> profile) {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        selectedImageBitmap.compress(Bitmap.CompressFormat.JPEG, 88, output);
+        byte[] imageBytes = output.toByteArray();
+
+        StorageReference imageRef = storage.getReference()
+                .child("dog_images")
+                .child(user.getUid() + ".jpg");
+
+        imageRef.putBytes(imageBytes)
+                .addOnSuccessListener(taskSnapshot ->
+                        imageRef.getDownloadUrl()
+                                .addOnSuccessListener(uri -> {
+                                    existingImageUrl = uri.toString();
+                                    saveProfileToFirestore(profile, existingImageUrl);
+                                })
+                                .addOnFailureListener(this::uploadFailed))
+                .addOnFailureListener(this::uploadFailed);
     }
 
     private void uploadImageAndSave(Map<String, Object> profile) {
@@ -591,7 +806,9 @@ public class ProfileActivity extends AppCompatActivity {
 
         if (imageUrl != null && !imageUrl.isEmpty()) {
             profile.put("imageUrl", imageUrl);
-        }
+        } else profile.put("imageUrl", FieldValue.delete());
+
+        cacheProfileLocally(profile);
 
         db.collection("users")
                 .document(user.getUid())
@@ -600,19 +817,16 @@ public class ProfileActivity extends AppCompatActivity {
 
                     profileExists = true;
 
-                    Toast.makeText(this,
-                            "הפרופיל עודכן בהצלחה! 🐾",
-                            Toast.LENGTH_SHORT).show();
-
-                    goHome();
+                    Toast.makeText(this, "הפרופיל נשמר", Toast.LENGTH_SHORT).show();
+                    loadProfile();
                 })
                 .addOnFailureListener(e -> {
 
                     saveButton.setEnabled(true);
                     imageButton.setEnabled(true);
                     saveButton.setText(profileExists
-                            ? "עדכון הפרופיל 🐾"
-                            : "שמירת פרופיל הכלב 🐾");
+                            ? "שמירת עדכון"
+                            : "יצירת הפרופיל");
 
                     Toast.makeText(this,
                             "שמירת הפרופיל נכשלה: " + e.getMessage(),
@@ -625,8 +839,8 @@ public class ProfileActivity extends AppCompatActivity {
         saveButton.setEnabled(true);
         imageButton.setEnabled(true);
         saveButton.setText(profileExists
-                ? "עדכון הפרופיל 🐾"
-                : "שמירת פרופיל הכלב 🐾");
+                ? "שמירת עדכון"
+                : "יצירת הפרופיל");
 
         Toast.makeText(this,
                 "העלאת התמונה נכשלה: " + e.getMessage(),

@@ -22,10 +22,10 @@ public class RegisterActivity extends Activity {
 
     private FirebaseAuth mAuth;
 
-    private final int orange = Color.rgb(235, 137, 65);
-    private final int dark = Color.rgb(57, 43, 34);
-    private final int background = Color.rgb(250, 246, 239);
-    private final int muted = Color.rgb(135, 119, 106);
+    private final int orange = Color.rgb(232, 112, 66);
+    private final int dark = Color.rgb(66, 56, 49);
+    private final int background = Color.rgb(255, 244, 233);
+    private final int muted = Color.rgb(142, 126, 115);
     private final int white = Color.WHITE;
 
     @Override
@@ -48,7 +48,7 @@ public class RegisterActivity extends Activity {
 
         ScrollView scrollView = new ScrollView(this);
         scrollView.setFillViewport(true);
-        scrollView.setBackgroundColor(background);
+        scrollView.setBackgroundResource(R.drawable.dogmatch_home_background);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -57,12 +57,14 @@ public class RegisterActivity extends Activity {
 
         scrollView.addView(root);
         setContentView(scrollView);
+        UiMotion.reveal(scrollView);
 
         // Logo
         TextView logo = new TextView(this);
-        logo.setText("🐾  DogMatch");
+        logo.setText("MiniMatch");
         logo.setTextSize(25);
         logo.setTextColor(dark);
+        logo.setTypeface(Typeface.create("sans-serif-rounded", Typeface.BOLD));
         logo.setTypeface(null, Typeface.BOLD);
         logo.setGravity(Gravity.CENTER);
 
@@ -72,19 +74,20 @@ public class RegisterActivity extends Activity {
         root.addView(logo, logoParams);
 
         // Dog icon
-        TextView dog = new TextView(this);
-        dog.setText("🐶");
-        dog.setTextSize(55);
-        dog.setGravity(Gravity.CENTER);
+        android.widget.ImageView dog = new android.widget.ImageView(this);
+        dog.setImageResource(R.drawable.dog_pexels_corgi);
+        dog.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        dog.setClipToOutline(true);
+        dog.setBackground(rounded(white, 22));
 
         LinearLayout.LayoutParams dogParams =
-                new LinearLayout.LayoutParams(-1, dp(85));
-        dogParams.setMargins(0, 0, 0, dp(8));
+                new LinearLayout.LayoutParams(-1, dp(150));
+        dogParams.setMargins(dp(12), 0, dp(12), dp(12));
         root.addView(dog, dogParams);
 
         // Title
         TextView title = new TextView(this);
-        title.setText("מצטרפים ל-DogMatch");
+        title.setText("מצטרפים ל-MiniMatch");
         title.setTextSize(27);
         title.setTextColor(dark);
         title.setTypeface(null, Typeface.BOLD);
@@ -170,6 +173,7 @@ public class RegisterActivity extends Activity {
             ));
             finish();
         });
+        UiMotion.bindPress(login);
 
         // Registration logic
         register.setOnClickListener(v -> {
@@ -270,6 +274,7 @@ public class RegisterActivity extends Activity {
                 }
             });
         });
+        UiMotion.bindPress(register);
     }
 
     private void addField(LinearLayout card, String labelText,

@@ -9,6 +9,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
+import android.widget.ImageView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -22,10 +23,10 @@ import java.util.List;
 
 public class ChatsActivity extends Activity {
 
-    private final int background = Color.rgb(250, 246, 239);
-    private final int orange = Color.rgb(235, 137, 65);
-    private final int dark = Color.rgb(57, 43, 34);
-    private final int muted = Color.rgb(135, 119, 106);
+    private final int background = Color.rgb(255, 244, 233);
+    private final int orange = Color.rgb(232, 112, 66);
+    private final int dark = Color.rgb(66, 56, 49);
+    private final int muted = Color.rgb(142, 126, 115);
     private final int white = Color.WHITE;
 
     private FirebaseFirestore db;
@@ -67,7 +68,7 @@ public class ChatsActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(background);
+        root.setBackgroundResource(R.drawable.dogmatch_home_background);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
 
         LinearLayout content = new LinearLayout(this);
@@ -79,7 +80,7 @@ public class ChatsActivity extends Activity {
         content.addView(title);
 
         TextView subtitle = text(
-                "כאן תוכלו לדבר עם ההתאמות שלכם 🐶",
+                "כאן תוכלו לדבר עם ההתאמות שלכם",
                 14, false
         );
         subtitle.setTextColor(muted);
@@ -106,18 +107,14 @@ public class ChatsActivity extends Activity {
                 -1, 0, 1
         ));
 
-        root.addView(createBottomNavigation());
+        root.addView(AppNavigation.create(this, "chats"));
 
         setContentView(root);
+        UiMotion.reveal(content);
     }
 
     private void loadChats() {
-
-        chatsContainer.removeAllViews();
-
-        TextView loading = text("טוענים את השיחות... 🐾", 16, false);
-        loading.setGravity(Gravity.CENTER);
-        chatsContainer.addView(loading);
+        ScreenStates.showLoading(this, chatsContainer, "טוענים את השיחות שלך...");
 
         db.collection("matches")
                 .whereArrayContains("users", currentUid)
@@ -161,11 +158,9 @@ public class ChatsActivity extends Activity {
                     }
                 })
                 .addOnFailureListener(error -> {
-                    chatsContainer.removeAllViews();
-
-                    Toast.makeText(this,
+                    ScreenStates.showError(this, chatsContainer,
                             "לא הצלחנו לטעון את השיחות",
-                            Toast.LENGTH_SHORT).show();
+                            "בדקו את החיבור לאינטרנט ונסו שוב.", this::loadChats);
                 });
     }
 
@@ -182,19 +177,21 @@ public class ChatsActivity extends Activity {
 
                     String name = document.getString("dogName");
                     String breed = document.getString("breed");
+                    String imageUrl = document.getString("imageUrl");
 
                     if (name == null || name.trim().isEmpty()) {
                         name = "כלב חדש";
                     }
 
-                    addChatCard(dogId, name, breed);
+                    addChatCard(dogId, name, breed, imageUrl);
                 });
     }
 
     private void addChatCard(
             String dogId,
             String dogName,
-            String breed) {
+            String breed,
+            String imageUrl) {
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.HORIZONTAL);
@@ -206,8 +203,10 @@ public class ChatsActivity extends Activity {
         card.setClickable(true);
         card.setFocusable(true);
 
-        TextView dogIcon = text("🐶", 35, false);
-        dogIcon.setGravity(Gravity.CENTER);
+        ImageView dogIcon = new ImageView(this);
+        DogImages.load(this, dogName, imageUrl, dogIcon);
+        dogIcon.setBackground(round(Color.rgb(255, 232, 207), 18));
+        dogIcon.setClipToOutline(true);
 
         card.addView(dogIcon, new LinearLayout.LayoutParams(
                 dp(55), dp(55)
@@ -222,8 +221,8 @@ public class ChatsActivity extends Activity {
 
         TextView description = text(
                 breed == null || breed.trim().isEmpty()
-                        ? "ההתאמה שלכם ❤️"
-                        : breed + " · ההתאמה שלכם ❤️",
+                        ? "ההתאמה שלכם"
+                        : breed + " · ההתאמה שלכם",
                 13, false
         );
         description.setTextColor(muted);
@@ -249,6 +248,8 @@ public class ChatsActivity extends Activity {
             intent.putExtra("DOG_NAME", dogName);
             startActivity(intent);
         });
+        UiMotion.bindPress(card);
+        UiMotion.reveal(card);
     }
 
     private void showEmpty() {
@@ -273,8 +274,8 @@ public class ChatsActivity extends Activity {
         empty.addView(title, titleParams);
 
         TextView message = text(
-                "כשתהיה לכם התאמה הדדית,\n" +
-                        "תוכלו להתחיל לדבר כאן ❤️",
+                        "כשתהיה לכם התאמה הדדית,\n" +
+                        "תוכלו להתחיל לדבר כאן",
                 14, false
         );
         message.setTextColor(muted);
@@ -298,6 +299,11 @@ public class ChatsActivity extends Activity {
             Intent intent = new Intent(this, HomeActivity.class);
             intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
             startActivity(intent);
+            finish();
+        });
+
+        addNavItem(navigation, "📍", "מקומות", false, () -> {
+            startActivity(new Intent(this, SpotsActivity.class));
             finish();
         });
 
@@ -333,11 +339,11 @@ public class ChatsActivity extends Activity {
 
         TextView iconText = new TextView(this);
         iconText.setText(icon);
-        iconText.setTextSize(21);
+        iconText.setTextSize(19);
         iconText.setGravity(Gravity.CENTER);
         item.addView(iconText);
 
-        TextView labelText = text(label, 11, selected);
+        TextView labelText = text(label, 10, selected);
         labelText.setGravity(Gravity.CENTER);
         labelText.setTextColor(selected ? orange : muted);
 
@@ -347,6 +353,7 @@ public class ChatsActivity extends Activity {
         item.addView(labelText, labelParams);
 
         item.setOnClickListener(v -> action.run());
+        UiMotion.bindPress(item);
 
         navigation.addView(item, new LinearLayout.LayoutParams(
                 0, -2, 1
