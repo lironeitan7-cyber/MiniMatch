@@ -374,7 +374,7 @@ public class ProfileActivity extends AppCompatActivity {
                     }
 
                     saveButton.setEnabled(true);
-                    saveButton.setOnClickListener(v -> saveProfile());
+                    // Keep the wizard navigation listener installed in createScreen().
                 })
                 .addOnFailureListener(this::loadCachedProfileAfterNetworkError);
     }
@@ -418,7 +418,7 @@ public class ProfileActivity extends AppCompatActivity {
         UiMotion.reveal(profileSummary);
         saveButton.setText("שמירת עדכון");
         saveButton.setEnabled(true);
-        saveButton.setOnClickListener(v -> saveProfile());
+        // Keep the wizard navigation listener installed in createScreen().
         imageButton.setEnabled(true);
     }
 
